@@ -1,0 +1,17 @@
+ID,Type,Item,Impact,Owner,Status
+A-01,Assumption,"The dataset has no borrower identifier, so each loan is its own counterparty.",None for mortgages: the retail aggregation tests do not apply to real estate exposures.,Credit Risk,Accepted
+A-02,Assumption,All loans are booked in legal entity US01.,Entity reporting only.,Finance,Accepted
+A-03,Assumption,"Loans, properties and borrower income are all in US dollars.",No currency-mismatch multiplier (CRE20.93).,Credit Risk,Accepted
+A-04,Assumption,Origination date is one month before the first payment date.,Loan age and new-lending month can be out by a month.,Data Office,Accepted
+A-05,Assumption,"PD, LGD and grade are illustrative bands from the origination credit score and LTV.","Affects only the simulated internal-model RWA, not standardised RWA.",Model Risk,Accepted for the prototype
+A-06,Assumption,"Property value at origination = original balance / original LTV. Original balance is rounded to USD 1,000 in the source.",Value is accurate to about 0.5%; a loan near an LTV bucket edge can land one bucket out.,Credit Risk,Accepted
+G-01,Gap,Accrued interest is not supplied for performing loans.,EAD understated by up to one month of interest (about 0.5% of balance).,Finance,Open: source from the ledger
+G-02,Gap,Specific provisions are not in the dataset.,"Conservative: EAD is not reduced, and defaulted buy-to-let loans take 150% rather than 100%.",Finance,Open: needs the IFRS 9 feed
+G-03,Gap,Mortgage insurance is not recognised as credit protection.,Conservative: no RWA relief for insured loans.,Credit Risk,Open: eligibility review under CRE22
+D-01,Decision,Use a surrogate numeric key with a cross-reference table rather than the source identifier.,Keeps the engine's key type; source id stays recoverable.,Data Office,Decided
+D-02,Decision,Investment properties are treated as materially dependent on property cash flows (CRE20.84). Second homes are not.,Investment loans take the higher risk-weight table.,Credit Risk,Decided
+D-03,Decision,"Delinquency status 3 (90 to 119 days) counts as more than 90 days past due, so the loan is defaulted.",Conservative for loans exactly 90 days late.,Credit Risk,Decided
+D-04,Decision,Regulatory property value is the lower of origination value and the value implied by the estimated current LTV.,Applies CRE20.75 downward revisions; never revalues upward.,Credit Risk,Decided
+Q-01,Open question,Does current actual UPB include the non-interest-bearing (deferred) balance for modified loans?,"If not, EAD and LTV are understated for modified loans.",Freddie Mac support,Open
+Q-02,Open question,Should a modified loan (modification flag Y or P) be treated as defaulted as a distressed restructuring?,Would raise defaulted exposure.,Credit Risk,Open
+Q-03,Open question,Field order follows the user guide glossary. Confirm against the official file layout workbook before the first production load.,"A wrong order would be caught by type checks, not by the column-count rule.",Data Office,Open

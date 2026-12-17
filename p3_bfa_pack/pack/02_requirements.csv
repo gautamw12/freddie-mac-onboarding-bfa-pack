@@ -1,0 +1,21 @@
+ID,Type,Requirement,Priority,Accepted by
+BR-01,Business,"Calculate standardised credit RWA for the Freddie Mac single-family mortgage portfolio every month-end using the existing RWA engine, with no change to the engine.",Must,UAT-14 to UAT-18
+BR-02,Business,"Report the portfolio alongside the existing book in the RWA movement analysis, so a loan keeps the same identity from month to month.",Must,UAT-13
+BR-03,Business,"Stop a bad delivery before it reaches regulatory numbers, and quarantine bad records without holding up good ones.",Must,UAT-02 to UAT-09
+BR-04,Business,Evidence completeness and accuracy of every load with source-to-target control totals (BCBS 239 principles 3 and 4).,Must,UAT-01
+BR-05,Business,"Make every reported number traceable to a source field, a mapping rule and a Basel paragraph.",Must,"UAT-19, UAT-20"
+FR-01,Functional,"Read the pipe-delimited origination and performance files with no header, using a configurable layout.",Must,UAT-01
+FR-02,Functional,Reject the delivery if a file's column count differs from the agreed layout.,Must,UAT-02
+FR-03,Functional,Reject the delivery if the latest reporting month is not the month being loaded.,Must,UAT-03
+FR-04,Functional,"Convert not-available codes (9999, 999, 99, 9, XX) to missing values before any calculation.",Must,UAT-08
+FR-05,Functional,"Quarantine records that fail a REJECT rule, with the rule and reason, and load the rest.",Must,"UAT-05, UAT-06, UAT-07"
+FR-06,Functional,Assign each source loan a stable surrogate key through a cross-reference table.,Must,UAT-13
+FR-07,Functional,Transform staged data to the canonical loan_snapshot layout exactly as the source-to-target mapping states.,Must,"UAT-10, UAT-11, UAT-19"
+FR-08,Functional,Exclude terminated loans (zero balance code present) from the snapshot and count them as out of scope in the control totals.,Must,UAT-12
+FR-09,Functional,"Derive the regulatory property value as the origination value, revised down but never up.",Must,UAT-18
+FR-10,Functional,"Load a loan with no usable LTV using the fallback risk weight and report it, instead of rejecting it.",Should,UAT-17
+FR-11,Functional,Record the result of every data quality rule on every load.,Must,UAT-20
+NFR-01,Non-functional,A load can be re-run for the same delivery and gives the same result (idempotent).,Must,UAT-13
+NFR-02,Non-functional,Files arrive within 15 calendar days of month-end; later arrival is reported.,Should,UAT-04
+NFR-03,Non-functional,"A quarterly delivery of about 400,000 performance rows loads in under 2 minutes on a laptop.",Should,Measured: about 5 seconds
+NFR-04,Non-functional,"Layout, mapping and rules are configuration files under version control; changing them needs no code change (BCBS 239 principle 6, adaptability).",Should,UAT-19

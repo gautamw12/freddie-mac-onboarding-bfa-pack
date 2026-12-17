@@ -1,0 +1,21 @@
+uat_id,title,result,executed_at,automated_test
+UAT-01,"A delivery in the agreed layout loads, and record counts and balances reconcile source to target.",PASSED,2026-12-17 10:13,p3_bfa_pack/tests/test_uat.py::test_uat_01_clean_delivery_loads_and_control_totals_reconcile
+UAT-02,A file with an extra column is rejected before anything is loaded.,PASSED,2026-12-17 10:13,p3_bfa_pack/tests/test_uat.py::test_uat_02_schema_drift_stops_the_load
+UAT-03,A performance file whose latest month is not the month being loaded is rejected.,PASSED,2026-12-17 10:13,p3_bfa_pack/tests/test_uat.py::test_uat_03_stale_file_stops_the_load
+UAT-04,A delivery received more than 15 days after month-end loads with a timeliness warning.,PASSED,2026-12-17 10:13,p3_bfa_pack/tests/test_uat.py::test_uat_04_late_delivery_is_reported_but_loads
+UAT-05,"Loans that appear twice in the origination file are quarantined, not loaded twice.",PASSED,2026-12-17 10:13,p3_bfa_pack/tests/test_uat.py::test_uat_05_duplicate_loans_are_quarantined
+UAT-06,Performance records with no origination record are quarantined.,PASSED,2026-12-17 10:13,p3_bfa_pack/tests/test_uat.py::test_uat_06_orphan_performance_records_are_quarantined
+UAT-07,"Negative or non-numeric balances, impossible LTVs, unknown delinquency codes and bad dates are quarantined.",PASSED,2026-12-17 10:13,p3_bfa_pack/tests/test_uat.py::test_uat_07_invalid_values_are_quarantined
+UAT-08,"Not-available codes (9999 score, 999 LTV) are stored as missing, never as numbers.",PASSED,2026-12-17 10:13,p3_bfa_pack/tests/test_uat.py::test_uat_08_not_available_codes_become_null
+UAT-09,History gaps and unknown occupancy are reported as warnings and the records still load.,PASSED,2026-12-17 10:13,p3_bfa_pack/tests/test_uat.py::test_uat_09_warnings_do_not_block
+UAT-10,Investment properties map to buy-to-let; primary and second homes map to owner-occupied.,PASSED,2026-12-17 10:13,p3_bfa_pack/tests/test_uat.py::test_uat_10_occupancy_maps_to_product
+UAT-11,"Status 0-2 are performing; status 3 or more, and RA, are defaulted.",PASSED,2026-12-17 10:13,p3_bfa_pack/tests/test_uat.py::test_uat_11_delinquency_maps_to_days_past_due_and_default
+UAT-12,A loan prepaid in October is not in the November snapshot.,PASSED,2026-12-17 10:13,p3_bfa_pack/tests/test_uat.py::test_uat_12_terminated_loans_are_out_of_scope
+UAT-13,Loading the same delivery twice gives the same keys and the same row counts (the load can be re-run).,PASSED,2026-12-17 10:13,p3_bfa_pack/tests/test_uat.py::test_uat_13_surrogate_keys_are_stable_across_loads
+UAT-14,"Balance 150,000 on a 300,000 property (240,000 / 80%): LTV 50%, risk weight 20%, RWA = 150,000 x FX x 20%.",PASSED,2026-12-17 10:13,p3_bfa_pack/tests/test_uat.py::test_uat_14_owner_occupied_ltv_50_gets_20_percent
+UAT-15,"Investment property, balance 255,000 on 300,000: LTV 85%, risk weight 60% (CRE20.84).",PASSED,2026-12-17 10:13,p3_bfa_pack/tests/test_uat.py::test_uat_15_investment_property_ltv_85_gets_60_percent
+UAT-16,A loan 120+ days late and a loan whose property was acquired are both defaulted at 100% (CRE20.107).,PASSED,2026-12-17 10:13,p3_bfa_pack/tests/test_uat.py::test_uat_16_defaulted_loans_get_100_percent
+UAT-17,A loan with no LTV has no property value and takes the 75% fallback instead of failing.,PASSED,2026-12-17 10:13,p3_bfa_pack/tests/test_uat.py::test_uat_17_missing_ltv_falls_back_to_75_percent
+UAT-18,A lower estimated value replaces the origination value; a higher one is ignored (CRE20.75).,PASSED,2026-12-17 10:13,p3_bfa_pack/tests/test_uat.py::test_uat_18_property_value_is_revised_down_but_never_up
+UAT-19,"Every field of the canonical layout has exactly one mapping row, and every source field named exists in the layout.",PASSED,2026-12-17 10:13,p3_bfa_pack/tests/test_uat.py::test_uat_19_mapping_covers_every_target_field_and_only_real_source_fields
+UAT-20,"All data quality rules executed on the load, and each rule and critical data element is traceable.",PASSED,2026-12-17 10:13,p3_bfa_pack/tests/test_uat.py::test_uat_20_every_rule_ran_and_every_critical_field_is_covered

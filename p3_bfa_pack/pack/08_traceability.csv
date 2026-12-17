@@ -1,0 +1,21 @@
+Requirement,Text,UAT cases,Data quality rules
+BR-01,"Calculate standardised credit RWA for the Freddie Mac single-family mortgage portfolio every month-end using the existing RWA engine, with no change to the engine.","UAT-14, UAT-15, UAT-16",-
+BR-02,"Report the portfolio alongside the existing book in the RWA movement analysis, so a loan keeps the same identity from month to month.",UAT-13,-
+BR-03,"Stop a bad delivery before it reaches regulatory numbers, and quarantine bad records without holding up good ones.","UAT-02, UAT-03, UAT-05, UAT-06, UAT-07, UAT-09","DQ-A01, DQ-A02, DQ-A05, DQ-A06, DQ-A07, DQ-C04, DQ-C05, DQ-I01, DQ-I03, DQ-I04, DQ-T01"
+BR-04,Evidence completeness and accuracy of every load with source-to-target control totals (BCBS 239 principles 3 and 4).,UAT-01,"DQ-R01, DQ-R02, DQ-R03"
+BR-05,"Make every reported number traceable to a source field, a mapping rule and a Basel paragraph.","UAT-19, UAT-20",-
+FR-01,"Read the pipe-delimited origination and performance files with no header, using a configurable layout.","UAT-01, UAT-13","DQ-R01, DQ-R02, DQ-R03"
+FR-02,Reject the delivery if a file's column count differs from the agreed layout.,"UAT-02, UAT-04","DQ-I04, DQ-T02"
+FR-03,Reject the delivery if the latest reporting month is not the month being loaded.,UAT-03,DQ-T01
+FR-04,"Convert not-available codes (9999, 999, 99, 9, XX) to missing values before any calculation.","UAT-08, UAT-19","DQ-C06, DQ-C07"
+FR-05,"Quarantine records that fail a REJECT rule, with the rule and reason, and load the rest.","UAT-05, UAT-06, UAT-07","DQ-A01, DQ-A02, DQ-A05, DQ-A07, DQ-C04, DQ-I01, DQ-I03"
+FR-06,Assign each source loan a stable surrogate key through a cross-reference table.,UAT-13,-
+FR-07,Transform staged data to the canonical loan_snapshot layout exactly as the source-to-target mapping states.,"UAT-10, UAT-11, UAT-19",-
+FR-08,Exclude terminated loans (zero balance code present) from the snapshot and count them as out of scope in the control totals.,UAT-12,DQ-R01
+FR-09,"Derive the regulatory property value as the origination value, revised down but never up.",UAT-18,-
+FR-10,"Load a loan with no usable LTV using the fallback risk weight and report it, instead of rejecting it.",UAT-17,DQ-C07
+FR-11,Record the result of every data quality rule on every load.,UAT-20,-
+NFR-01,A load can be re-run for the same delivery and gives the same result (idempotent).,UAT-13,-
+NFR-02,Files arrive within 15 calendar days of month-end; later arrival is reported.,UAT-04,DQ-T02
+NFR-03,"A quarterly delivery of about 400,000 performance rows loads in under 2 minutes on a laptop.",Measured: about 5 seconds,-
+NFR-04,"Layout, mapping and rules are configuration files under version control; changing them needs no code change (BCBS 239 principle 6, adaptability).",UAT-19,-

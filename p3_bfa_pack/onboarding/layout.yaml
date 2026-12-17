@@ -1,0 +1,80 @@
+# Freddie Mac Single-Family Loan-Level Dataset, Standard dataset.
+# Field order follows the glossary of the General User Guide (Release 48, October 2026),
+# which the guide says matches file order. Files are pipe-delimited with no header row.
+# CONFIRM against the official File Layout workbook before the first production load:
+# rule DQ-I04 stops the load if the column count in a delivered file differs from this layout.
+source_system: FREDDIE_MAC_SFLLD
+delimiter: "|"
+header: false
+origination:
+  file_pattern: "orig_{yyyy}Q{q}.txt"
+  fields:
+    - {name: credit_score,                  type: INTEGER, na: ["9999"]}
+    - {name: first_payment_date,            type: YYYYMM}
+    - {name: first_time_homebuyer_flag,     type: VARCHAR, na: ["9"]}
+    - {name: maturity_date,                 type: YYYYMM}
+    - {name: msa,                           type: VARCHAR}
+    - {name: mi_pct,                        type: INTEGER, na: ["999"]}
+    - {name: number_of_units,               type: INTEGER, na: ["99"]}
+    - {name: occupancy_status,              type: VARCHAR, na: ["9"]}
+    - {name: original_cltv,                 type: INTEGER, na: ["999"]}
+    - {name: original_dti,                  type: INTEGER, na: ["999"]}
+    - {name: original_upb,                  type: "DECIMAL(14,2)"}
+    - {name: original_ltv,                  type: INTEGER, na: ["999"]}
+    - {name: original_interest_rate,        type: "DECIMAL(8,3)"}
+    - {name: channel,                       type: VARCHAR, na: ["9"]}
+    - {name: prepayment_penalty_flag,       type: VARCHAR}
+    - {name: amortization_type,             type: VARCHAR}
+    - {name: property_state,                type: VARCHAR}
+    - {name: property_type,                 type: VARCHAR, na: ["99"]}
+    - {name: postal_code,                   type: VARCHAR}
+    - {name: loan_sequence_number,          type: VARCHAR}
+    - {name: loan_purpose,                  type: VARCHAR, na: ["9"]}
+    - {name: original_loan_term,            type: INTEGER}
+    - {name: number_of_borrowers,           type: INTEGER, na: ["99"]}
+    - {name: seller_name,                   type: VARCHAR}
+    - {name: super_conforming_flag,         type: VARCHAR}
+    - {name: pre_harp_loan_sequence_number, type: VARCHAR}
+    - {name: special_eligibility_program,   type: VARCHAR, na: ["9"]}
+    - {name: harp_indicator,                type: VARCHAR}
+    - {name: property_valuation_method,     type: VARCHAR, na: ["7", "9"]}
+    - {name: interest_only_indicator,       type: VARCHAR}
+    - {name: vantage_score,                 type: INTEGER, na: ["9999"]}
+performance:
+  file_pattern: "perf_{yyyy}Q{q}.txt"
+  fields:
+    - {name: loan_sequence_number,          type: VARCHAR}
+    - {name: monthly_reporting_period,      type: YYYYMM}
+    - {name: current_actual_upb,            type: "DECIMAL(14,2)"}
+    - {name: current_loan_delinquency_status, type: VARCHAR, na: ["XX"]}
+    - {name: loan_age,                      type: INTEGER}
+    - {name: remaining_months_to_maturity,  type: INTEGER}
+    - {name: defect_settlement_date,        type: YYYYMM}
+    - {name: modification_flag,             type: VARCHAR}
+    - {name: zero_balance_code,             type: VARCHAR}
+    - {name: zero_balance_effective_date,   type: YYYYMM}
+    - {name: current_interest_rate,         type: "DECIMAL(8,3)"}
+    - {name: current_non_interest_bearing_upb, type: "DECIMAL(14,2)"}
+    - {name: due_date_of_last_paid_installment, type: YYYYMM}
+    - {name: mi_recoveries,                 type: "DECIMAL(14,2)"}
+    - {name: net_sales_proceeds,            type: VARCHAR}
+    - {name: non_mi_recoveries,             type: "DECIMAL(14,2)"}
+    - {name: total_expenses,                type: "DECIMAL(14,2)"}
+    - {name: legal_costs,                   type: "DECIMAL(14,2)"}
+    - {name: maintenance_and_preservation_costs, type: "DECIMAL(14,2)"}
+    - {name: taxes_and_insurance,           type: "DECIMAL(14,2)"}
+    - {name: miscellaneous_expenses,        type: "DECIMAL(14,2)"}
+    - {name: actual_loss,                   type: "DECIMAL(14,2)"}
+    - {name: cumulative_modification_cost,  type: "DECIMAL(14,2)"}
+    - {name: interest_rate_step_indicator,  type: VARCHAR}
+    - {name: payment_deferral_flag,         type: VARCHAR}
+    - {name: estimated_ltv,                 type: INTEGER, na: ["999"]}
+    - {name: zero_balance_removal_upb,      type: "DECIMAL(14,2)"}
+    - {name: delinquent_accrued_interest,   type: "DECIMAL(14,2)"}
+    - {name: delinquency_due_to_disaster,   type: VARCHAR}
+    - {name: borrower_assistance_plan,      type: VARCHAR}
+    - {name: current_period_modification_cost, type: "DECIMAL(14,2)"}
+    - {name: current_interest_bearing_upb,  type: "DECIMAL(14,2)"}
+    - {name: mi_cancellation_indicator,     type: VARCHAR, na: ["7"]}
+    - {name: servicer_name,                 type: VARCHAR}
+    - {name: bankruptcy_cramdown_costs,     type: "DECIMAL(14,2)"}

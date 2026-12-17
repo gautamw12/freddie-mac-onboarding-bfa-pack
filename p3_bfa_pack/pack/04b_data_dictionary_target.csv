@@ -1,0 +1,31 @@
+#,Field,Type,Definition,Used for,Critical data element,Data owner
+1,snapshot_date,DATE,Month-end the row describes.,Snapshot key; selects FX rate and output-floor calibration,Y,Credit Risk
+2,loan_id,BIGINT,Unique loan key across all sources.,Primary key; joins months for the movement analysis,Y,Data Office
+3,counterparty_id,BIGINT,"Borrower key, used to aggregate exposures to one borrower.",Retail aggregation tests (not used for mortgages),N,Data Office
+4,entity,VARCHAR,Legal entity that books the loan.,Entity reporting,Y,Data Office
+5,product_code,VARCHAR,"Product, which selects the regulatory treatment.",Chooses the risk-weight table: CRE20.82 or CRE20.84,Y,Credit Risk
+6,segment,VARCHAR,"Reporting segment: mortgage, retail or corporate.",Reporting segment,N,Data Office
+7,currency,VARCHAR,Currency of the loan.,FX conversion to EUR,Y,Data Office
+8,origination_date,DATE,Date the loan was made.,New-lending identification; loan age,N,Credit Risk
+9,maturity_date,DATE,Contractual maturity date.,Exit reason in the movement analysis (matured vs repaid early),N,Credit Risk
+10,interest_rate,DOUBLE,Annual rate as a decimal.,Information only,N,Credit Risk
+11,drawn_balance,DOUBLE,"Principal outstanding, in loan currency.",EAD; LTV numerator,Y,Credit Risk
+12,accrued_interest,DOUBLE,Interest earned but not yet paid.,EAD,Y,Credit Risk
+13,undrawn_commitment,DOUBLE,Committed amount not yet drawn.,EAD (off-balance sheet),N,Data Office
+14,specific_provision,DOUBLE,Provision held against this loan.,EAD; defaulted risk weight under CRE20.106,Y,Credit Risk
+15,external_rating,VARCHAR,Rating from an external agency (corporates).,Not used,N,Data Office
+16,internal_grade,TINYINT,"Internal credit grade, 1 best to 10 worst.",Simulated internal-model RWA only,N,Credit Risk
+17,pd,DOUBLE,One-year probability of default.,Simulated internal-model RWA only,N,Credit Risk
+18,lgd_downturn,DOUBLE,Loss given default in a downturn.,Simulated internal-model RWA only,N,Credit Risk
+19,annual_sales_eur,DOUBLE,Borrower's annual sales (corporates).,Not used,N,Data Office
+20,sector,VARCHAR,Borrower's industry sector.,Not used,N,Data Office
+21,days_past_due,SMALLINT,Days the oldest unpaid instalment is overdue.,Default identification under CRE20.104,Y,Credit Risk
+22,default_flag,BOOLEAN,Whether the borrower is in default.,Defaulted risk weight under CRE20.106 and CRE20.107,Y,Credit Risk
+23,transactor_flag,BOOLEAN,Card customer who repays in full every month.,Not used,N,Data Office
+24,property_value_origination,DOUBLE,Property value when the loan was made.,LTV denominator under CRE20.75,Y,Credit Risk
+25,property_value,DOUBLE,Property value used for regulatory LTV.,LTV denominator under CRE20.74-75; selects the risk-weight bucket,Y,Credit Risk
+26,collateral_currency,VARCHAR,Currency of the collateral.,LTV currency conversion,N,Data Office
+27,fin_collateral_type,VARCHAR,Type of financial collateral held.,Credit risk mitigation,N,Data Office
+28,fin_collateral_value,DOUBLE,Market value of financial collateral.,Credit risk mitigation,N,Data Office
+29,borrower_income_currency,VARCHAR,Currency the borrower earns in.,Currency mismatch test under CRE20.93,N,Data Office
+30,fx_hedged_flag,BOOLEAN,Whether the borrower's currency risk is hedged.,Currency mismatch test,N,Data Office

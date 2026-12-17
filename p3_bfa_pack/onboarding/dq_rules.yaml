@@ -1,0 +1,278 @@
+# Data quality rules for the Freddie Mac onboarding, aligned to BCBS 239.
+# severity: BLOCKER stops the load; REJECT quarantines the failing records and loads the rest;
+#           WARN loads everything and reports.
+# Each sql returns one row per failing record: loan_sequence_number, monthly_reporting_period (or NULL), detail.
+# threshold_pct is the highest failing share (of `population`) that still passes; default 0.
+rules:
+  # ---- Principle 3: accuracy and integrity --------------------------------------------------
+  - id: DQ-I01
+    principle: "P3 Accuracy and integrity"
+    dimension: Uniqueness
+    severity: REJECT
+    phase: pre
+    population: onb.stg_orig
+    description: Loan identifier is unique in the origination file.
+    sql: |
+      SELECT loan_sequence_number, NULL AS monthly_reporting_period, COUNT(*) || ' origination rows' AS detail
+      FROM onb.stg_orig WHERE loan_sequence_number IS NOT NULL GROUP BY 1 HAVING COUNT(*) > 1
+  - id: DQ-I02
+    principle: "P3 Accuracy and integrity"
+    dimension: Uniqueness
+    severity: REJECT
+    phase: pre
+    population: onb.stg_perf
+    description: One performance record per loan per reporting month.
+    sql: |
+      SELECT loan_sequence_number, monthly_reporting_period, COUNT(*) || ' rows for the month' AS detail
+      FROM onb.stg_perf WHERE loan_sequence_number IS NOT NULL AND monthly_reporting_period IS NOT NULL
+      GROUP BY 1, 2 HAVING COUNT(*) > 1
+  - id: DQ-I03
+    principle: "P3 Accuracy and integrity"
+    dimension: Validity
+    severity: REJECT
+    phase: pre
+    population: onb.stg_orig
+    description: Loan identifier matches the published format (product letter, origination year and quarter, seven digits).
+    sql: |
+      SELECT loan_sequence_number, NULL AS monthly_reporting_period, 'bad identifier format' AS detail
+      FROM onb.stg_orig
+      WHERE loan_sequence_number IS NOT NULL AND NOT regexp_full_match(loan_sequence_number, '[FA][0-9]{2}Q[1-4][0-9]{7}')
+  - id: DQ-I04
+    principle: "P3 Accuracy and integrity"
+    dimension: Schema conformity
+    severity: BLOCKER
+    phase: file
+    population: onb.manifest
+    description: Each delivered file has exactly the number of columns in the agreed layout (detects schema drift).
+    sql: |
+      SELECT file_name AS loan_sequence_number, NULL AS monthly_reporting_period,
+             'columns delivered ' || column_count || ', expected ' || expected_column_count AS detail
+      FROM onb.manifest WHERE column_count <> expected_column_count
+  - id: DQ-A01
+    principle: "P3 Accuracy and integrity"
+    dimension: Validity
+    severity: REJECT
+    phase: pre
+    population: onb.stg_perf
+    description: Current unpaid balance is numeric and not negative.
+    sql: |
+      SELECT loan_sequence_number, monthly_reporting_period,
+             'current_actual_upb = ' || COALESCE(raw_current_actual_upb, 'blank') AS detail
+      FROM onb.stg_perf WHERE current_actual_upb IS NULL OR current_actual_upb < 0
+  - id: DQ-A02
+    principle: "P3 Accuracy and integrity"
+    dimension: Validity
+    severity: REJECT
+    phase: pre
+    population: onb.stg_orig
+    description: Original loan-to-value, when supplied, is between 1 and 200 percent.
+    sql: |
+      SELECT loan_sequence_number, NULL AS monthly_reporting_period, 'original_ltv = ' || original_ltv AS detail
+      FROM onb.stg_orig WHERE original_ltv IS NOT NULL AND original_ltv NOT BETWEEN 1 AND 200
+  - id: DQ-A03
+    principle: "P3 Accuracy and integrity"
+    dimension: Validity
+    severity: WARN
+    phase: pre
+    population: onb.stg_perf
+    description: Current interest rate is between 0 and 25 percent.
+    sql: |
+      SELECT loan_sequence_number, monthly_reporting_period, 'current_interest_rate = ' || current_interest_rate AS detail
+      FROM onb.stg_perf WHERE current_interest_rate IS NOT NULL AND current_interest_rate NOT BETWEEN 0 AND 25
+  - id: DQ-A04
+    principle: "P3 Accuracy and integrity"
+    dimension: Validity
+    severity: WARN
+    phase: pre
+    population: onb.stg_orig
+    description: Credit score, when supplied, is between 300 and 850.
+    sql: |
+      SELECT loan_sequence_number, NULL AS monthly_reporting_period, 'credit_score = ' || credit_score AS detail
+      FROM onb.stg_orig WHERE credit_score IS NOT NULL AND credit_score NOT BETWEEN 300 AND 850
+  - id: DQ-A05
+    principle: "P3 Accuracy and integrity"
+    dimension: Validity
+    severity: REJECT
+    phase: pre
+    population: onb.stg_perf
+    description: Delinquency status is a number of months, RA (property acquired) or the not-available code.
+    sql: |
+      SELECT loan_sequence_number, monthly_reporting_period, 'status = ' || raw_current_loan_delinquency_status AS detail
+      FROM onb.stg_perf
+      WHERE raw_current_loan_delinquency_status IS NOT NULL
+        AND NOT regexp_full_match(raw_current_loan_delinquency_status, '[0-9]{1,2}|RA|XX')
+  - id: DQ-A06
+    principle: "P3 Accuracy and integrity"
+    dimension: Validity
+    severity: WARN
+    phase: pre
+    population: onb.stg_orig
+    description: Occupancy status is P, I or S. Anything else is loaded as owner-occupied and reported.
+    sql: |
+      SELECT loan_sequence_number, NULL AS monthly_reporting_period,
+             'occupancy_status = ' || COALESCE(raw_occupancy_status, 'blank') AS detail
+      FROM onb.stg_orig WHERE occupancy_status IS NULL OR occupancy_status NOT IN ('P', 'I', 'S')
+  - id: DQ-A07
+    principle: "P3 Accuracy and integrity"
+    dimension: Consistency
+    severity: REJECT
+    phase: pre
+    population: onb.stg_orig
+    description: Maturity date is after the first payment date.
+    sql: |
+      SELECT loan_sequence_number, NULL AS monthly_reporting_period,
+             'matures ' || maturity_date || ', first payment ' || first_payment_date AS detail
+      FROM onb.stg_orig WHERE maturity_date <= first_payment_date
+  - id: DQ-A08
+    principle: "P3 Accuracy and integrity"
+    dimension: Consistency
+    severity: WARN
+    phase: pre
+    population: onb.stg_perf
+    description: Balance does not rise from one month to the next unless the loan was modified.
+    sql: |
+      SELECT loan_sequence_number, monthly_reporting_period, 'rose from ' || prior_upb || ' to ' || current_actual_upb AS detail
+      FROM (SELECT *, LAG(current_actual_upb) OVER (PARTITION BY loan_sequence_number ORDER BY monthly_reporting_period) AS prior_upb
+            FROM onb.stg_perf)
+      WHERE current_actual_upb > prior_upb + 1 AND modification_flag IS NULL
+  # ---- Principle 4: completeness ---------------------------------------------------------------
+  - id: DQ-C01
+    principle: "P4 Completeness"
+    dimension: Completeness
+    severity: BLOCKER
+    phase: file
+    population: onb.manifest
+    description: Neither file is empty.
+    sql: |
+      SELECT file_name AS loan_sequence_number, NULL AS monthly_reporting_period, 'no rows' AS detail
+      FROM onb.manifest WHERE row_count = 0
+  - id: DQ-C02
+    principle: "P4 Completeness"
+    dimension: Completeness
+    severity: REJECT
+    phase: pre
+    population: onb.stg_orig
+    description: Mandatory origination fields are present (loan identifier, original balance, first payment date, maturity date).
+    sql: |
+      SELECT COALESCE(loan_sequence_number, '(blank id)') AS loan_sequence_number, NULL AS monthly_reporting_period,
+             'mandatory origination field missing' AS detail
+      FROM onb.stg_orig
+      WHERE loan_sequence_number IS NULL OR original_upb IS NULL OR first_payment_date IS NULL OR maturity_date IS NULL
+  - id: DQ-C03
+    principle: "P4 Completeness"
+    dimension: Completeness
+    severity: REJECT
+    phase: pre
+    population: onb.stg_perf
+    description: Mandatory performance fields are present (loan identifier, reporting month).
+    sql: |
+      SELECT COALESCE(loan_sequence_number, '(blank id)') AS loan_sequence_number, monthly_reporting_period,
+             'mandatory performance field missing' AS detail
+      FROM onb.stg_perf WHERE loan_sequence_number IS NULL OR monthly_reporting_period IS NULL
+  - id: DQ-C04
+    principle: "P4 Completeness"
+    dimension: Referential integrity
+    severity: REJECT
+    phase: pre
+    population: onb.stg_perf
+    description: Every performance record has an origination record.
+    sql: |
+      SELECT p.loan_sequence_number, p.monthly_reporting_period, 'no origination record' AS detail
+      FROM onb.stg_perf p
+      WHERE p.loan_sequence_number IS NOT NULL
+        AND NOT EXISTS (SELECT 1 FROM onb.stg_orig o WHERE o.loan_sequence_number = p.loan_sequence_number)
+  - id: DQ-C05
+    principle: "P4 Completeness"
+    dimension: Completeness
+    severity: WARN
+    phase: pre
+    population: onb.stg_perf
+    description: A loan's monthly history has no gaps.
+    sql: |
+      SELECT loan_sequence_number, monthly_reporting_period, 'previous record is ' || prior_period AS detail
+      FROM (SELECT loan_sequence_number, monthly_reporting_period,
+                   LAG(monthly_reporting_period) OVER (PARTITION BY loan_sequence_number ORDER BY monthly_reporting_period) AS prior_period
+            FROM (SELECT DISTINCT loan_sequence_number, monthly_reporting_period FROM onb.stg_perf))
+      WHERE DATE_DIFF('month', prior_period, monthly_reporting_period) > 1
+  - id: DQ-C06
+    principle: "P4 Completeness"
+    dimension: Completeness
+    severity: WARN
+    phase: pre
+    population: onb.stg_orig
+    threshold_pct: 2.0
+    description: Credit score is not available on at most 2 percent of loans.
+    sql: |
+      SELECT loan_sequence_number, NULL AS monthly_reporting_period, 'credit score not available' AS detail
+      FROM onb.stg_orig WHERE credit_score IS NULL
+  - id: DQ-C07
+    principle: "P4 Completeness"
+    dimension: Completeness
+    severity: WARN
+    phase: pre
+    population: onb.stg_orig
+    threshold_pct: 1.0
+    description: Original loan-to-value is not available on at most 1 percent of loans (these fall back to a 75 or 150 percent risk weight).
+    sql: |
+      SELECT loan_sequence_number, NULL AS monthly_reporting_period, 'original LTV not available' AS detail
+      FROM onb.stg_orig WHERE original_ltv IS NULL
+  # ---- Principle 5: timeliness --------------------------------------------------------------------
+  - id: DQ-T01
+    principle: "P5 Timeliness"
+    dimension: Timeliness
+    severity: BLOCKER
+    phase: file
+    population: onb.manifest
+    description: The latest reporting month in the performance file is the month being loaded (the file is not stale).
+    sql: |
+      SELECT file_name AS loan_sequence_number, NULL AS monthly_reporting_period,
+             'latest month ' || COALESCE(CAST(latest_period AS VARCHAR), 'none') || ', expected ' || expected_period AS detail
+      FROM onb.manifest WHERE file_kind = 'performance' AND latest_period IS DISTINCT FROM expected_period
+  - id: DQ-T02
+    principle: "P5 Timeliness"
+    dimension: Timeliness
+    severity: WARN
+    phase: file
+    population: onb.manifest
+    description: Files arrive within 15 calendar days of the reporting month-end.
+    sql: |
+      SELECT file_name AS loan_sequence_number, NULL AS monthly_reporting_period,
+             'received ' || received_at || ' for month-end ' || LAST_DAY(expected_period) AS detail
+      FROM onb.manifest WHERE received_at > LAST_DAY(expected_period) + INTERVAL 15 DAY
+  # ---- Reconciliation after the load: source to target -------------------------------------------
+  - id: DQ-R01
+    principle: "P3 Accuracy and integrity"
+    dimension: Reconciliation
+    severity: BLOCKER
+    phase: post
+    population: onb.control_totals
+    description: Record count reconciles. Staged = loaded + quarantined + out of scope (terminated loans).
+    sql: |
+      SELECT 'control total' AS loan_sequence_number, NULL AS monthly_reporting_period,
+             'staged ' || staged_rows || ' <> loaded ' || loaded_rows || ' + quarantined ' || quarantined_rows
+             || ' + out of scope ' || out_of_scope_rows AS detail
+      FROM onb.control_totals WHERE staged_rows <> loaded_rows + quarantined_rows + out_of_scope_rows
+  - id: DQ-R02
+    principle: "P3 Accuracy and integrity"
+    dimension: Reconciliation
+    severity: BLOCKER
+    phase: post
+    population: onb.control_totals
+    description: Balance reconciles. Staged balance = loaded + quarantined + out of scope, to the cent.
+    sql: |
+      SELECT 'control total' AS loan_sequence_number, NULL AS monthly_reporting_period,
+             'staged ' || staged_upb || ' <> ' || (loaded_upb + quarantined_upb + out_of_scope_upb) AS detail
+      FROM onb.control_totals WHERE ABS(staged_upb - (loaded_upb + quarantined_upb + out_of_scope_upb)) > 0.005
+  - id: DQ-R03
+    principle: "P4 Completeness"
+    dimension: Completeness
+    severity: BLOCKER
+    phase: post
+    population: onb.loan_snapshot
+    description: Critical data elements are populated on every loaded record.
+    sql: |
+      SELECT CAST(loan_id AS VARCHAR) AS loan_sequence_number, snapshot_date AS monthly_reporting_period,
+             'critical data element is null' AS detail
+      FROM onb.loan_snapshot
+      WHERE snapshot_date IS NULL OR loan_id IS NULL OR entity IS NULL OR product_code IS NULL OR currency IS NULL
+         OR drawn_balance IS NULL OR days_past_due IS NULL OR default_flag IS NULL
